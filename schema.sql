@@ -1,4 +1,3 @@
-
 CREATE TABLE IF NOT EXISTS albums (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
@@ -17,10 +16,11 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 
 INSERT OR IGNORE INTO albums (name, description) VALUES
-('Wedding', 'Our wedding memories'),
-('Mehendi', 'Mehendi celebration'),
-('Getting Ready', 'Getting ready moments'),
-('Wedding Day', 'Our special day');
+('Family and Friends', 'Family and friends memories'),
+('Travel', 'Places we have visited together'),
+('Before Marriage', 'Memories before marriage'),
+('After Marriage', 'Memories after marriage'),
+('Marriage', 'Our marriage memories');
 
 CREATE INDEX IF NOT EXISTS idx_photos_album
 ON photos(album_id);
