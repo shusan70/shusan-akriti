@@ -438,3 +438,25 @@ footer {
 .viewer-slideshow{border:1px solid rgba(255,255,255,.5);background:transparent;color:white;padding:8px 14px;border-radius:20px}
 .viewer-prev:disabled,.viewer-next:disabled{opacity:.35}body.viewer-open{overflow:hidden}
 @media(max-width:600px){.photo-viewer{padding:60px 52px 90px}.viewer-prev{left:5px}.viewer-next{right:5px}.viewer-close{right:10px}}
+
+
+/* Admin controls for uploaded photos */
+.photo-admin-actions { display:flex; gap:8px; padding:0 12px 12px; }
+.photo-admin-actions button { flex:1; padding:9px 8px; border:0; border-radius:3px; font-size:12px; }
+.photo-admin-actions .rename-photo { background:#a77c55; color:white; }
+.photo-admin-actions .delete-photo { width:auto; margin:0; }
+
+/* Larger, near-full-screen photo viewing */
+.photo-viewer { padding:20px 88px 64px; }
+.photo-viewer figure { height:100%; }
+.viewer-image { width:100%; height:calc(100% - 38px); max-width:100%; max-height:none; object-fit:contain; }
+.viewer-close,.viewer-prev,.viewer-next { width:52px; height:52px; font-size:36px; }
+.viewer-close { top:14px; right:16px; }
+.viewer-prev { left:16px; }
+.viewer-next { right:16px; }
+.viewer-toolbar { bottom:12px; }
+@media(max-width:600px) {
+  .photo-viewer { padding:64px 48px 70px; }
+  .viewer-image { height:calc(100% - 42px); }
+  .viewer-prev,.viewer-next { width:38px; height:38px; font-size:27px; }
+}
