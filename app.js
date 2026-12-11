@@ -163,7 +163,8 @@ function showAdminPanel() {
         <h4>Upload a photo</h4>
         <select id="uploadAlbum" required></select>
         <input id="photoFile" type="file" accept="image/*" multiple required>
-        <p class="admin-note">Select multiple photos at once. Each photo is converted to WebP and uploaded one by one.</p>
+        <div id="selectedPhotoNames" class="selected-photo-names"></div>
+        <p class="admin-note">Select multiple photos, then edit each photo name/caption below before uploading.</p>
         <button type="submit">Upload Photo</button>
       </form>
 
