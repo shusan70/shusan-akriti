@@ -180,7 +180,7 @@ function showAdminPanel() {
         <h4>Akriti Sapkota</h4>
         <input id="akritiPhone" type="tel" maxlength="40" placeholder="Phone number">
         <input id="akritiEmail" type="email" maxlength="120" placeholder="Email address">
-        <input id="akritiWhatsapp" type="url" maxlength="300" placeholder="WhatsApp link (optional)">
+        <input id="akritiWhatsapp" type="tel" maxlength="40" placeholder="WhatsApp phone number (e.g. 98XXXXXXXX)">
         <input id="akritiSocial" type="url" maxlength="300" placeholder="Social media link (optional)">
         <button type="submit">Save Contact Details</button>
       </form>
