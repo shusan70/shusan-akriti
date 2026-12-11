@@ -175,7 +175,7 @@ function showAdminPanel() {
         <h4>Shusan Gautam</h4>
         <input id="shusanPhone" type="tel" maxlength="40" placeholder="Phone number">
         <input id="shusanEmail" type="email" maxlength="120" placeholder="Email address">
-        <input id="shusanWhatsapp" type="url" maxlength="300" placeholder="WhatsApp link (optional)">
+        <input id="shusanWhatsapp" type="tel" maxlength="40" placeholder="WhatsApp phone number (e.g. 98XXXXXXXX)">
         <input id="shusanSocial" type="url" maxlength="300" placeholder="Social media link (optional)">
         <h4>Akriti Sapkota</h4>
         <input id="akritiPhone" type="tel" maxlength="40" placeholder="Phone number">
@@ -509,7 +509,7 @@ function renderContactDetails(data) {
     const links = document.createElement('div'); links.className = 'contact-links';
     if (d.phone) links.appendChild(contactLink(d.phone, d.phone, 'tel:' + d.phone.replace(/[^+\\d]/g, '')));
     if (d.email) links.appendChild(contactLink(d.email, d.email, 'mailto:' + d.email));
-    if (d.whatsapp) links.appendChild(contactLink('WhatsApp', d.whatsapp, d.whatsapp));
+    if (d.whatsapp) { const waNumber = d.whatsapp.replace(/\\D/g, ''); const waInternational = waNumber.startsWith('977') ? waNumber : (waNumber.length === 10 && waNumber.startsWith('9') ? '977' + waNumber : waNumber); if (waInternational.length >= 7 && waInternational.length <= 15) links.appendChild(contactLink('WhatsApp', 'Chat on WhatsApp', 'https://wa.me/' + waInternational)); }
     if (d.social) links.appendChild(contactLink('Social profile', d.social, d.social));
     if (links.children.length) { card.appendChild(links); root.appendChild(card); shown++; }
   });
