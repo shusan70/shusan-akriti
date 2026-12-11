@@ -272,7 +272,7 @@ function showSelectedPhotoNames() {
     const filename = document.createElement('span'); filename.textContent = file.name;
     const caption = document.createElement('input'); caption.type = 'text';
     caption.maxLength = 200; caption.placeholder = 'Photo name / caption';
-    caption.value = file.name.replace(/\\.[^.]+$/, '').slice(0, 200);
+    caption.value = file.name.replace(/\.[^.]+$/, '').slice(0, 200);
     caption.dataset.photoCaptionIndex = String(index);
     row.append(filename, caption); container.appendChild(row);
   });
