@@ -15,10 +15,23 @@ export async function onRequestGet({ params, env }) {
       return new Response('Image not found', { status: 404 });
     }
 
-    return new Response(photo.image, {
+    // D1 BLOB values may be returned as an ArrayBuffer or a typed array.
+    // Normalize the value before sending it as an image response.
+    const imageBytes = photo.image instanceof ArrayBuffer
+      ? new Uint8Array(photo.image)
+      : photo.image instanceof Uint8Array
+        ? photo.image
+        : new Uint8Array(photo.image);
+
+    if (!imageBytes.byteLength) {
+      return new Response('Image data is empty', { status: 404 });
+    }
+
+    return new Response(imageBytes, {
       headers: {
         'Content-Type': photo.mime_type || 'image/webp',
-        'Cache-Control': 'public, max-age=86400'
+        'Content-Length': String(imageBytes.byteLength),
+        'Cache-Control': 'no-store'
       }
     });
   } catch {
