@@ -169,6 +169,22 @@ function showAdminPanel() {
         <button type="submit">Create Album</button>
       </form>
 
+      <form id="contactDetailsForm" class="admin-form">
+        <h4>Personal contact details</h4>
+        <p class="admin-note">These details are visible to every website visitor. Leave a field blank if you do not want to show it.</p>
+        <h4>Shusan Gautam</h4>
+        <input id="shusanPhone" type="tel" maxlength="40" placeholder="Phone number">
+        <input id="shusanEmail" type="email" maxlength="120" placeholder="Email address">
+        <input id="shusanWhatsapp" type="url" maxlength="300" placeholder="WhatsApp link (optional)">
+        <input id="shusanSocial" type="url" maxlength="300" placeholder="Social media link (optional)">
+        <h4>Akriti Sapkota</h4>
+        <input id="akritiPhone" type="tel" maxlength="40" placeholder="Phone number">
+        <input id="akritiEmail" type="email" maxlength="120" placeholder="Email address">
+        <input id="akritiWhatsapp" type="url" maxlength="300" placeholder="WhatsApp link (optional)">
+        <input id="akritiSocial" type="url" maxlength="300" placeholder="Social media link (optional)">
+        <button type="submit">Save Contact Details</button>
+      </form>
+
       <form id="uploadPhotoForm" class="admin-form">
         <h4>Upload a photo</h4>
         <select id="uploadAlbum" required></select>
@@ -186,6 +202,8 @@ function showAdminPanel() {
 
     document.getElementById('createAlbumForm')
       .addEventListener('submit', createAlbum);
+    document.getElementById('contactDetailsForm')
+      .addEventListener('submit', saveContactDetails);
 
     document.getElementById('uploadPhotoForm')
       .addEventListener('submit', uploadPhoto);
@@ -200,6 +218,7 @@ function showAdminPanel() {
   loginForm.hidden = true;
   adminButton.textContent = 'Admin Panel';
   fillAlbumSelect();
+  loadContactDetails(true);
 }
 
 function fillAlbumSelect() {
@@ -457,7 +476,82 @@ async function checkAdminSession() {
 
 async function startApp() {
   await loadAlbums();
+  await loadContactDetails(false);
   await checkAdminSession();
 }
 
 startApp();
+
+
+// Public contact details are stored in D1 and editable only by an authenticated admin.
+function contactLink(label, value, href) {
+  if (!value) return null;
+  const a = document.createElement('a');
+  a.textContent = label;
+  a.href = href;
+  if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  return a;
+}
+
+function renderContactDetails(data) {
+  const root = document.getElementById('contactCards');
+  if (!root) return;
+  root.textContent = '';
+  const people = [
+    { name: 'Shusan Gautam', details: data.shusan || {} },
+    { name: 'Akriti Sapkota', details: data.akriti || {} }
+  ];
+  let shown = 0;
+  people.forEach(person => {
+    const d = person.details;
+    const card = document.createElement('article'); card.className = 'contact-card';
+    const heading = document.createElement('h3'); heading.textContent = person.name; card.appendChild(heading);
+    const links = document.createElement('div'); links.className = 'contact-links';
+    if (d.phone) links.appendChild(contactLink(d.phone, d.phone, 'tel:' + d.phone.replace(/[^+\\d]/g, '')));
+    if (d.email) links.appendChild(contactLink(d.email, d.email, 'mailto:' + d.email));
+    if (d.whatsapp) links.appendChild(contactLink('WhatsApp', d.whatsapp, d.whatsapp));
+    if (d.social) links.appendChild(contactLink('Social profile', d.social, d.social));
+    if (links.children.length) { card.appendChild(links); root.appendChild(card); shown++; }
+  });
+  if (!shown) { const p = document.createElement('p'); p.className = 'contact-empty'; p.textContent = 'Contact details will appear here soon.'; root.appendChild(p); }
+}
+
+async function loadContactDetails(fillAdminForm) {
+  try {
+    const response = await fetch(`${API}/contact`, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Could not load contact details');
+    const data = await response.json();
+    renderContactDetails(data);
+    if (fillAdminForm) {
+      const values = {
+        shusanPhone: data.shusan?.phone, shusanEmail: data.shusan?.email,
+        shusanWhatsapp: data.shusan?.whatsapp, shusanSocial: data.shusan?.social,
+        akritiPhone: data.akriti?.phone, akritiEmail: data.akriti?.email,
+        akritiWhatsapp: data.akriti?.whatsapp, akritiSocial: data.akriti?.social
+      };
+      Object.entries(values).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.value = value || ''; });
+    }
+  } catch (error) {
+    const root = document.getElementById('contactCards');
+    if (root && !root.children.length) root.textContent = 'Contact details are not available right now.';
+  }
+}
+
+async function saveContactDetails(event) {
+  event.preventDefault();
+  const status = document.getElementById('adminStatus');
+  const value = id => document.getElementById(id).value.trim();
+  const payload = {
+    shusan: { phone: value('shusanPhone'), email: value('shusanEmail'), whatsapp: value('shusanWhatsapp'), social: value('shusanSocial') },
+    akriti: { phone: value('akritiPhone'), email: value('akritiEmail'), whatsapp: value('akritiWhatsapp'), social: value('akritiSocial') }
+  };
+  try {
+    const response = await fetch(`${API}/contact`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save contact details');
+    renderContactDetails(payload);
+    status.textContent = 'Personal contact details saved successfully.';
+  } catch (error) { status.textContent = error.message; }
+}
