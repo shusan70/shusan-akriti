@@ -155,8 +155,8 @@ function showAdminPanel() {
         <select id="uploadAlbum" required></select>
         <input id="photoCaption" maxlength="200"
           placeholder="Photo caption (optional)">
-        <input id="photoFile" type="file" accept="image/*" required>
-        <p class="admin-note">Photos are converted to WebP before upload.</p>
+        <input id="photoFile" type="file" accept="image/*" multiple required>
+        <p class="admin-note">Select multiple photos at once. Each photo is converted to WebP and uploaded one by one.</p>
         <button type="submit">Upload Photo</button>
       </form>
 
@@ -257,37 +257,52 @@ async function uploadPhoto(event) {
   event.preventDefault();
 
   const status = document.getElementById('adminStatus');
-  const file = document.getElementById('photoFile').files[0];
+  const files = Array.from(document.getElementById('photoFile').files || []);
+  const albumId = document.getElementById('uploadAlbum').value;
+  const caption = document.getElementById('photoCaption').value.trim();
 
-  if (!file) {
-    status.textContent = 'Please choose a photo.';
+  if (!files.length) {
+    status.textContent = 'Please select one or more photos.';
     return;
   }
 
   try {
-    status.textContent = 'Preparing photo...';
+    let uploaded = 0;
+    const failed = [];
 
-    const webp = await convertToWebP(file);
-    const data = new FormData();
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      status.textContent = `Preparing photo ${index + 1} of ${files.length}: ${file.name}`;
 
-    data.append('album_id', document.getElementById('uploadAlbum').value);
-    data.append('caption', document.getElementById('photoCaption').value);
-    data.append('image', webp);
+      try {
+        const webp = await convertToWebP(file);
+        const data = new FormData();
+        data.append('album_id', albumId);
+        data.append('caption', caption || file.name.replace(/\\.[^.]+$/, '').slice(0, 200));
+        data.append('image', webp);
 
-    status.textContent = 'Uploading photo...';
-
-    const response = await fetch(`${API}/photos`, {
-      method: 'POST',
-      body: data
-    });
-
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Upload failed');
+        status.textContent = `Uploading photo ${index + 1} of ${files.length}...`;
+        const response = await fetch(`${API}/photos`, {
+          method: 'POST',
+          body: data
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Upload failed');
+        uploaded++;
+      } catch (error) {
+        failed.push(`${file.name}: ${error.message}`);
+      }
+    }
 
     event.target.reset();
-    status.textContent = 'Photo uploaded successfully.';
     activeAlbum = 'all';
     await loadAlbums();
+
+    if (failed.length) {
+      status.textContent = `${uploaded} of ${files.length} photos uploaded. Failed: ${failed.join(' | ')}`;
+    } else {
+      status.textContent = `All ${uploaded} photos uploaded successfully.`;
+    }
   } catch (error) {
     status.textContent = error.message;
   }
