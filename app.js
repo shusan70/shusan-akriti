@@ -509,7 +509,7 @@ function renderContactDetails(data) {
     const links = document.createElement('div'); links.className = 'contact-links';
     if (d.phone) links.appendChild(contactLink(d.phone, d.phone, 'tel:' + d.phone.replace(/[^+\\d]/g, '')));
     if (d.email) links.appendChild(contactLink(d.email, d.email, 'mailto:' + d.email));
-    if (d.whatsapp) { const waNumber = d.whatsapp.replace(/\\D/g, ''); const waInternational = waNumber.startsWith('977') ? waNumber : (waNumber.length === 10 && waNumber.startsWith('9') ? '977' + waNumber : waNumber); if (waInternational.length >= 7 && waInternational.length <= 15) links.appendChild(contactLink('WhatsApp', 'Chat on WhatsApp', 'https://wa.me/' + waInternational)); }
+    if (d.whatsapp) { const waNumber = d.whatsapp.replace(/[^0-9]/g, ''); const waInternational = waNumber.startsWith('977') ? waNumber : (waNumber.length === 10 && waNumber.startsWith('9') ? '977' + waNumber : waNumber); if (waInternational.length >= 7 && waInternational.length <= 15) links.appendChild(contactLink('WhatsApp', 'Chat on WhatsApp', 'https://wa.me/' + waInternational)); }
     if (d.social) links.appendChild(contactLink('Social profile', d.social, d.social));
     if (links.children.length) { card.appendChild(links); root.appendChild(card); shown++; }
   });
