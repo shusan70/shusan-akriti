@@ -112,6 +112,15 @@ function renderPhotos() {
     image.src = `${API}/image/${encodeURIComponent(photo.id)}`;
     image.alt = photo.caption || 'Shusan and Akriti memory';
     image.loading = 'lazy';
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.addEventListener('click', () => openPhotoViewer(photos.indexOf(photo)));
+    image.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openPhotoViewer(photos.indexOf(photo));
+      }
+    });
 
     const caption = document.createElement('p');
     caption.textContent = photo.caption || 'A special memory';
@@ -153,8 +162,6 @@ function showAdminPanel() {
       <form id="uploadPhotoForm" class="admin-form">
         <h4>Upload a photo</h4>
         <select id="uploadAlbum" required></select>
-        <input id="photoCaption" maxlength="200"
-          placeholder="Photo caption (optional)">
         <input id="photoFile" type="file" accept="image/*" multiple required>
         <p class="admin-note">Select multiple photos at once. Each photo is converted to WebP and uploaded one by one.</p>
         <button type="submit">Upload Photo</button>
@@ -171,6 +178,8 @@ function showAdminPanel() {
 
     document.getElementById('uploadPhotoForm')
       .addEventListener('submit', uploadPhoto);
+    document.getElementById('photoFile')
+      .addEventListener('change', showSelectedPhotoNames);
 
     document.getElementById('logoutButton')
       .addEventListener('click', logoutAdmin);
@@ -253,61 +262,68 @@ async function convertToWebP(file) {
   return new File([blob], 'memory.webp', { type: 'image/webp' });
 }
 
+function showSelectedPhotoNames() {
+  const files = Array.from(document.getElementById('photoFile').files || []);
+  const container = document.getElementById('selectedPhotoNames');
+  container.textContent = '';
+  files.forEach((file, index) => {
+    const row = document.createElement('label'); row.className = 'selected-photo-row';
+    const filename = document.createElement('span'); filename.textContent = file.name;
+    const caption = document.createElement('input'); caption.type = 'text';
+    caption.maxLength = 200; caption.placeholder = 'Photo name / caption';
+    caption.value = file.name.replace(/\\.[^.]+$/, '').slice(0, 200);
+    caption.dataset.photoCaptionIndex = String(index);
+    row.append(filename, caption); container.appendChild(row);
+  });
+}
+
 async function uploadPhoto(event) {
   event.preventDefault();
-
   const status = document.getElementById('adminStatus');
   const files = Array.from(document.getElementById('photoFile').files || []);
   const albumId = document.getElementById('uploadAlbum').value;
-  const caption = document.getElementById('photoCaption').value.trim();
-
-  if (!files.length) {
-    status.textContent = 'Please select one or more photos.';
-    return;
+  const captions = Array.from(document.querySelectorAll('[data-photo-caption-index]')).map(input => input.value.trim());
+  if (!files.length) { status.textContent = 'Please select one or more photos.'; return; }
+  let uploaded = 0; const failed = [];
+  for (let index = 0; index < files.length; index++) {
+    const file = files[index];
+    status.textContent = `Preparing photo ${index + 1} of ${files.length}: ${file.name}`;
+    try {
+      const webp = await convertToWebP(file); const data = new FormData();
+      data.append('album_id', albumId);
+      data.append('caption', (captions[index] || file.name).slice(0, 200));
+      data.append('image', webp);
+      status.textContent = `Uploading photo ${index + 1} of ${files.length}...`;
+      const response = await fetch(`${API}/photos`, { method: 'POST', body: data });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Upload failed');
+      uploaded++;
+    } catch (error) { failed.push(`${file.name}: ${error.message}`); }
   }
-
-  try {
-    let uploaded = 0;
-    const failed = [];
-
-    for (let index = 0; index < files.length; index++) {
-      const file = files[index];
-      status.textContent = `Preparing photo ${index + 1} of ${files.length}: ${file.name}`;
-
-      try {
-        const webp = await convertToWebP(file);
-        const data = new FormData();
-        data.append('album_id', albumId);
-        data.append('caption', caption || file.name.replace(/\\.[^.]+$/, '').slice(0, 200));
-        data.append('image', webp);
-
-        status.textContent = `Uploading photo ${index + 1} of ${files.length}...`;
-        const response = await fetch(`${API}/photos`, {
-          method: 'POST',
-          body: data
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Upload failed');
-        uploaded++;
-      } catch (error) {
-        failed.push(`${file.name}: ${error.message}`);
-      }
-    }
-
-    event.target.reset();
-    activeAlbum = 'all';
-    await loadAlbums();
-
-    if (failed.length) {
-      status.textContent = `${uploaded} of ${files.length} photos uploaded. Failed: ${failed.join(' | ')}`;
-    } else {
-      status.textContent = `All ${uploaded} photos uploaded successfully.`;
-    }
-  } catch (error) {
-    status.textContent = error.message;
-  }
+  event.target.reset(); document.getElementById('selectedPhotoNames').textContent = '';
+  activeAlbum = 'all'; await loadAlbums();
+  status.textContent = failed.length ? `${uploaded} of ${files.length} photos uploaded. Failed: ${failed.join(' | ')}` : `All ${uploaded} photos uploaded successfully.`;
 }
-
+let viewerIndex = 0;
+let slideshowTimer = null;
+function ensurePhotoViewer() {
+  let viewer = document.getElementById('photoViewer'); if (viewer) return viewer;
+  viewer = document.createElement('div'); viewer.id = 'photoViewer'; viewer.className = 'photo-viewer';
+  viewer.setAttribute('role','dialog'); viewer.setAttribute('aria-modal','true');
+  viewer.innerHTML = `<button class="viewer-close" aria-label="Close">×</button><button class="viewer-prev" aria-label="Previous">‹</button><figure><img class="viewer-image" alt=""><figcaption class="viewer-caption"></figcaption></figure><button class="viewer-next" aria-label="Next">›</button><div class="viewer-toolbar"><span class="viewer-counter"></span><button class="viewer-slideshow">Start slideshow</button></div>`;
+  document.body.appendChild(viewer);
+  viewer.querySelector('.viewer-close').onclick=closePhotoViewer;
+  viewer.querySelector('.viewer-prev').onclick=()=>changeViewerPhoto(-1);
+  viewer.querySelector('.viewer-next').onclick=()=>changeViewerPhoto(1);
+  viewer.querySelector('.viewer-slideshow').onclick=toggleSlideshow;
+  viewer.addEventListener('click',e=>{if(e.target===viewer)closePhotoViewer();}); return viewer;
+}
+function openPhotoViewer(index) { if(!photos.length)return; viewerIndex=Math.max(0,Math.min(index,photos.length-1)); const v=ensurePhotoViewer(); v.classList.add('show'); document.body.classList.add('viewer-open'); updatePhotoViewer(); }
+function updatePhotoViewer() { const v=document.getElementById('photoViewer'); if(!v||!photos.length)return; const p=photos[viewerIndex]; v.querySelector('.viewer-image').src=`${API}/image/${encodeURIComponent(p.id)}`; v.querySelector('.viewer-caption').textContent=p.caption||'A special memory'; v.querySelector('.viewer-counter').textContent=`${viewerIndex+1} / ${photos.length}`; v.querySelector('.viewer-prev').disabled=photos.length<2; v.querySelector('.viewer-next').disabled=photos.length<2; }
+function changeViewerPhoto(n) { if(!photos.length)return; viewerIndex=(viewerIndex+n+photos.length)%photos.length; updatePhotoViewer(); }
+function toggleSlideshow() { const b=document.querySelector('.viewer-slideshow'); if(slideshowTimer){clearInterval(slideshowTimer);slideshowTimer=null;b.textContent='Start slideshow';}else if(photos.length>1){b.textContent='Pause slideshow';slideshowTimer=setInterval(()=>changeViewerPhoto(1),3000);} }
+function closePhotoViewer() { const v=document.getElementById('photoViewer'); if(!v)return; if(slideshowTimer)clearInterval(slideshowTimer);slideshowTimer=null;v.classList.remove('show');document.body.classList.remove('viewer-open');v.querySelector('.viewer-slideshow').textContent='Start slideshow'; }
+document.addEventListener('keydown',e=>{const v=document.getElementById('photoViewer');if(!v||!v.classList.contains('show'))return;if(e.key==='Escape')closePhotoViewer();if(e.key==='ArrowLeft')changeViewerPhoto(-1);if(e.key==='ArrowRight')changeViewerPhoto(1);});
 async function deletePhoto(id) {
   if (!confirm('Delete this photo permanently?')) return;
 
