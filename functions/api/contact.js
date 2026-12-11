@@ -29,9 +29,17 @@ export async function onRequestPut({ request, env }) {
       const result = {};
       for (const field of fields) {
         const value = String(person?.[field] || '').trim();
-        if (value.length > (field === 'email' ? 120 : field === 'phone' ? 40 : 300)) throw new Error('One of the contact fields is too long');
-        if ((field === 'whatsapp' || field === 'social') && value && !/^https:\/\//i.test(value)) throw new Error('WhatsApp and social links must start with https://');
-        result[field] = value;
+        if (value.length > (field === 'email' ? 120 : 40)) throw new Error('One of the contact fields is too long');
+        if (field === 'whatsapp' && value) {
+          const digits = value.replace(/[^0-9]/g, '');
+          if (digits.length < 7 || digits.length > 15) throw new Error('Enter a valid WhatsApp phone number');
+          result[field] = digits;
+        } else if (field === 'social' && value) {
+          if (value.length > 300 || !value.startsWith('https://')) throw new Error('Social media link must start with https://');
+          result[field] = value;
+        } else {
+          result[field] = value;
+        }
       }
       return result;
     };
