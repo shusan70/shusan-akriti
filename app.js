@@ -128,11 +128,21 @@ function renderPhotos() {
     card.append(image, caption);
 
     if (isAdmin) {
+      const actions = document.createElement('div');
+      actions.className = 'photo-admin-actions';
+
+      const rename = document.createElement('button');
+      rename.className = 'rename-photo';
+      rename.textContent = 'Rename';
+      rename.onclick = () => renamePhoto(photo.id, photo.caption || '');
+      actions.appendChild(rename);
+
       const remove = document.createElement('button');
       remove.className = 'delete-photo';
       remove.textContent = 'Delete photo';
       remove.onclick = () => deletePhoto(photo.id);
-      card.appendChild(remove);
+      actions.appendChild(remove);
+      card.appendChild(actions);
     }
 
     photoGallery.appendChild(card);
@@ -325,6 +335,28 @@ function changeViewerPhoto(n) { if(!photos.length)return; viewerIndex=(viewerInd
 function toggleSlideshow() { const b=document.querySelector('.viewer-slideshow'); if(slideshowTimer){clearInterval(slideshowTimer);slideshowTimer=null;b.textContent='Start slideshow';}else if(photos.length>1){b.textContent='Pause slideshow';slideshowTimer=setInterval(()=>changeViewerPhoto(1),3000);} }
 function closePhotoViewer() { const v=document.getElementById('photoViewer'); if(!v)return; if(slideshowTimer)clearInterval(slideshowTimer);slideshowTimer=null;v.classList.remove('show');document.body.classList.remove('viewer-open');v.querySelector('.viewer-slideshow').textContent='Start slideshow'; }
 document.addEventListener('keydown',e=>{const v=document.getElementById('photoViewer');if(!v||!v.classList.contains('show'))return;if(e.key==='Escape')closePhotoViewer();if(e.key==='ArrowLeft')changeViewerPhoto(-1);if(e.key==='ArrowRight')changeViewerPhoto(1);});
+async function renamePhoto(id, currentCaption) {
+  const caption = prompt('Enter a new photo name / caption:', currentCaption);
+  if (caption === null) return;
+  const cleanCaption = caption.trim();
+  if (!cleanCaption) {
+    alert('Photo name cannot be empty.');
+    return;
+  }
+  try {
+    const response = await fetch(`${API}/photos/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ caption: cleanCaption })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Rename failed');
+    await loadPhotos();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
 async function deletePhoto(id) {
   if (!confirm('Delete this photo permanently?')) return;
 
